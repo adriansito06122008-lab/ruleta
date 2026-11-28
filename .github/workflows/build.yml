@@ -1,0 +1,32 @@
+name: Compilar mod
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Preparar proyecto con el MDK oficial de Forge 1.20.1
+        run: |
+          unzip -q ./*.zip -d mod
+          MODDIR=$(dirname "$(find mod -name gradle.properties | head -1)")
+          curl -fsSL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.3.0/forge-1.20.1-47.3.0-mdk.zip
+          mkdir build
+          unzip -q mdk.zip -d build
+          rm -rf build/src
+          cp -r "$MODDIR/src" build/src
+          cat "$MODDIR/gradle.properties" >> build/gradle.properties
+      - name: Compilar
+        working-directory: build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d4vaviso-forge-1.20.1
+          path: build/build/libs/*.jar
